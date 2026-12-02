@@ -23,7 +23,7 @@ The project aims to match the output of the original Potrace JS port. It reads a
 
 ## Installation
 
-The package uses Jimp 1.6, which requires **Node.js 18 or later**. The current CI matrix tests Node.js 18, 20, and 21 on Linux, macOS, and Windows; these are the configured test versions, rather than a recommendation to install an older Node.js release.
+**Requires Node.js 22.12 or later.** The package uses Jimp 1.7 with patched image detection and validation dependencies. CI tests Node.js 22 and 24 on Linux, macOS, and Windows.
 
 ```sh
 npm install oslllo-potrace
@@ -140,6 +140,8 @@ await Svg2(svg).png().extend(10).toFile("preview.png");
 SVG2 is optional and is not a runtime dependency of Potrace. SVG Fixer uses the two libraries together: SVG2 renders an input SVG to a bitmap, and Potrace traces that bitmap back to a filled SVG path.
 
 ## Development
+
+The dependency overrides select patched `glob` and `minimatch` versions for the test tooling. Keep these overrides until upstream dependencies adopt the patched versions.
 
 ```sh
 npm ci
