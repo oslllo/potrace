@@ -1,127 +1,157 @@
 # Potrace
 
-[![CI/Test](https://github.com/oslllo/potrace/workflows/CI/Test/badge.svg)](https://github.com/oslllo/potrace/actions)
+Trace raster images into SVG outlines with a JavaScript port of Potrace JS for Node.js.
+
+[![CI/Test](https://github.com/oslllo/potrace/actions/workflows/ci.test.yml/badge.svg)](https://github.com/oslllo/potrace/actions/workflows/ci.test.yml)
 [![npm](https://img.shields.io/npm/v/oslllo-potrace)](https://www.npmjs.com/package/oslllo-potrace)
 
-A "1:1 output" JavaScript port of [Potrace JS](https://github.com/kilobtye/potrace) for NodeJS.
+| Original image | Traced output |
+| --- | --- |
+| ![Original tree](example/tree.jpg) | ![Traced tree](example/tree.png) |
 
----
+The project aims to match the output of the original Potrace JS port. It reads an image with Jimp, converts its pixels to a binary bitmap, finds outlines, and generates SVG path data.
 
-| **Original image**        | **Potrace output**           |
-|---------------------------|------------------------------|
-| ![Original Image](example/tree.jpg) | ![Potrace Output](example/tree.png) |
+## Contents
 
----
-
-[Online Demo](http://kilobtye.github.io/potrace/)
-
----
-
-## Why did I create this package ❓
-
-[The issue](https://github.com/tooolbox/node-potrace/issues/7)
-
----
-
-# Prerequisites
-
-- Node.js v10+
+- [Installation](#installation)
+- [Quick start](#quick-start)
+- [Input and output](#input-and-output)
+- [Tracing options](#tracing-options)
+- [Rendering a preview](#rendering-a-preview)
+- [Development](#development)
+- [Changelog and license](#changelog-and-license)
 
 ## Installation
 
-```shell
+The package uses Jimp 1.6, which requires **Node.js 18 or later**. The current CI matrix tests Node.js 18, 20, and 21 on Linux, macOS, and Windows; these are the configured test versions, rather than a recommendation to install an older Node.js release.
+
+```sh
 npm install oslllo-potrace
+# Or:
+yarn add oslllo-potrace
 ```
 
-## Basic Usage
+This README describes the current source on `master`. Check the release's requirements when using an older package version.
 
----
-
-Taken from [Example.js](https://github.com/oslllo/potrace/tree/master/example)
-
----
-
-### Example 1
+## Quick start
 
 ```js
-const path = require("path");
-const Potrace = require("..");
-const fs = require("fs-extra");
-const Svg2 = require("oslllo-svg2");
+const fs = require("node:fs/promises");
+const Potrace = require("oslllo-potrace");
 
-async function example1() {
-    var source = path.resolve("example/tree.jpg");
-    var destination = path.resolve("example/tree.svg");
-    var traced = await Potrace(source).trace();
-    fs.writeFileSync(destination, traced);
-    await Svg2(traced).png().extend(10).toFile("example/tree.png");
+async function main() {
+  const svg = await Potrace("image.png").trace();
+  await fs.writeFile("traced.svg", svg);
+  console.log("Saved traced.svg");
 }
 
-example1().then(() => {
-    console.log("done");
-}).catch((err) => {
-    throw err;
-});
+main().catch(console.error);
 ```
 
----
+The following examples use the same `Potrace` import. Examples containing `await` belong inside an async function.
 
-### Example 2
+## Input and output
+
+`Potrace(image, options?)` creates an instance, with or without `new`.
+
+| Parameter | Meaning |
+| --- | --- |
+| `image` | Image file path as a string, or a Buffer containing encoded image bytes |
+| `options` | Optional tracing settings described below |
+
+Input formats are those decoded by the installed Jimp version, including PNG, JPEG, BMP, TIFF, and GIF. Pass encoded image data, rather than raw RGBA pixels or SVG markup.
+
+`.trace()` returns a Promise resolving to an SVG string. It does not write files or accept a callback. Invalid input and decoding errors reject the Promise.
 
 ```js
-const path = require("path");
-const Potrace = require("..");
-const fs = require("fs-extra");
-const Svg2 = require("oslllo-svg2");
-
-async function example2() {
-    var source = path.resolve("example/tree.jpg");
-    var destination = path.resolve("example/tree.svg");
-    var instance = Potrace(source);
-    var traced = await instance.trace();
-    fs.writeFileSync(destination, traced);
-    await Svg2(traced).png().extend(10).toFile("example/tree.png");
-}
-
-example2().then(() => {
-    console.log("done");
-}).catch((err) => {
-    throw err;
-});
+const image = await require("node:fs/promises").readFile("image.png");
+const svg = await Potrace(image).trace();
 ```
 
----
+Create a new instance for each trace. Tracing stores the decoded image and accumulated paths on the instance.
 
-### Parameters
+The default SVG contains one black filled path, which may contain multiple subpaths, with `stroke="none"` and `fill-rule="evenodd"`. Width and height are based on the input bitmap and `svgSize`.
 
-- `source` ([**String**](https://developer.mozilla.org/docs/Web/JavaScript/Reference/Global_Objects/String) | [**Buffer**](https://nodejs.org/api/buffer.html)): path to `image` to trace.
-- `options` ([**Object**](https://developer.mozilla.org/en-US/docs/Web/JavaScript/Reference/Global_Objects/Object)): option parameter object.
-    - `turnpolicy` ([**string**](https://developer.mozilla.org/docs/Web/JavaScript/Reference/Global_Objects/String)): how to resolve ambiguities in path decomposition. available options are [ `Potrace.TURNPOLICY_BLACK`, `Potrace.TURNPOLICY_WHITE`, `Potrace.TURNPOLICY_LEFT`, `Potrace.TURNPOLICY_RIGHT`, `Potrace.TURNPOLICY_MINORITY`, `Potrace.TURNPOLICY_MAJORITY` ] **(default: Potrace.TURNPOLICY_MINORITY)**.
-    - `turdsize`: ([**Number**](https://developer.mozilla.org/en-US/docs/Web/JavaScript/Reference/Global_Objects/Number)) suppress speckles of up to this size **(default: 2)**.
-    - `optcurve`: ([**Boolean**](https://developer.mozilla.org/en-US/docs/Web/JavaScript/Reference/Global_Objects/Boolean)) turn on/off curve optimization **(default: true)**.
-    - `alphamax`: ([**Number**](https://developer.mozilla.org/en-US/docs/Web/JavaScript/Reference/Global_Objects/Number)) corner threshold parameter **(default: 1)**.
-    - `opttolerance`: ([**Number**](https://developer.mozilla.org/en-US/docs/Web/JavaScript/Reference/Global_Objects/Number)) curve optimization tolerance **(default: 0.2)**.
-    - `svgSize`: ([**Number**](https://developer.mozilla.org/en-US/docs/Web/JavaScript/Reference/Global_Objects/Number)) set svg output size. ***NOTE:*** `The resulting image size` <b>=</b> `the original image size` <b>*</b> `size` **(default: 1)**.
-    - `opt_type`: ([**String**](https://developer.mozilla.org/docs/Web/JavaScript/Reference/Global_Objects/String)) output svg type, available options are [`curve`]
+Tracing is monochrome: pixels with weighted RGB luminance below `128` become foreground; other pixels become background. The threshold is fixed, and alpha is not used in this calculation. Composite transparent artwork onto a suitable background before tracing if needed. Original colors and image metadata are not preserved.
 
-## Changelog
+## Tracing options
 
-Please see [CHANGELOG](https://github.com/oslllo/potrace/blob/master/CHANGELOG.md) for more information what has changed recently.
+```js
+const svg = await Potrace("image.png", {
+  turnpolicy: Potrace.TURNPOLICY_MINORITY,
+  turdsize: 2,
+  optcurve: true,
+  alphamax: 1,
+  opttolerance: 0.2,
+  svgSize: 1,
+}).trace();
+```
 
-## Test
+| Option | Default | Meaning |
+| --- | --- | --- |
+| `turnpolicy` | `Potrace.TURNPOLICY_MINORITY` | Resolve ambiguities when decomposing bitmap outlines |
+| `turdsize` | `2` | Suppress small speckles by area in bitmap pixels |
+| `optcurve` | `true` | Enable curve optimization |
+| `alphamax` | `1` | Corner threshold controlling the balance between corners and curves |
+| `opttolerance` | `0.2` | Curve optimization tolerance |
+| `svgSize` | `1` | Scale output dimensions and path coordinates by this factor |
+| `opt_type` | `undefined` | Default filled output; set to `"curve"` for black stroked outlines with no fill |
 
-```shell
+Available turn policies:
+
+| Constant | Value |
+| --- | --- |
+| `Potrace.TURNPOLICY_BLACK` | `"black"` |
+| `Potrace.TURNPOLICY_WHITE` | `"white"` |
+| `Potrace.TURNPOLICY_LEFT` | `"left"` |
+| `Potrace.TURNPOLICY_RIGHT` | `"right"` |
+| `Potrace.TURNPOLICY_MINORITY` | `"minority"` |
+| `Potrace.TURNPOLICY_MAJORITY` | `"majority"` |
+
+Defaults are also exposed as `Potrace.TURDSIZE`, `Potrace.OPTCURVE`, `Potrace.ALPHAMAX`, and `Potrace.OPTTOLERANCE`. Option values are merged with defaults without validation; use values of the documented types.
+
+```js
+// A 100 × 50 bitmap produces a 200 × 100 SVG.
+const larger = await Potrace("image.png", { svgSize: 2 }).trace();
+
+// Inspect the traced curves as stroked outlines.
+const outlines = await Potrace("image.png", { opt_type: "curve" }).trace();
+```
+
+`svgSize` scales the traced result; it does not increase source image detail.
+
+## Rendering a preview
+
+Potrace returns SVG markup. To turn it into a PNG preview, install SVG2 separately:
+
+```sh
+npm install oslllo-svg2
+```
+
+The current SVG2 source requires Node.js 22+. Use a runtime compatible with the SVG2 version you install.
+
+```js
+const Svg2 = require("oslllo-svg2");
+
+const svg = await Potrace("image.png").trace();
+await Svg2(svg).png().extend(10).toFile("preview.png");
+```
+
+SVG2 is optional and is not a runtime dependency of Potrace. SVG Fixer uses the two libraries together: SVG2 renders an input SVG to a bitmap, and Potrace traces that bitmap back to a filled SVG path.
+
+## Development
+
+```sh
+npm ci
 npm test
 ```
 
-## Credits
+Tests cover tracing from paths and Buffers, options, invalid input, example images, and exact SVG output comparisons against fixtures. Run the commands from the repository root.
 
-[Potrace JS Port](https://github.com/kilobtye/potrace) by @kilobtye.
+`npm run example` traces the bundled tree image and renders previews using the development dependency `svg2png-wasm-node-10`. It writes output files under `example/`. The declared `npm run debug` command currently points to a missing `test/debug/debug.js` file and is not usable in this checkout.
 
-[Original Potrace](http://potrace.sourceforge.net/) by Peter Selinger.
+## Changelog and license
 
-[Another Potrace Port For Node.js](https://github.com/tooolbox/node-potrace) maintained by @tooolbox.
+See [CHANGELOG.md](CHANGELOG.md) for release history and [LICENSE](LICENSE) for the GPL-2.0 license.
 
-## License
-
-The GNU General Public License v2.0 (GPL-2.0). Please see [License File](https://github.com/oslllo/potrace/blob/master/LICENSE) for more information.
+Based on [Potrace JS](https://github.com/kilobtye/potrace) by kilobtye and the original Potrace algorithm by Peter Selinger. The project was motivated by output differences discussed in [node-potrace issue #7](https://github.com/tooolbox/node-potrace/issues/7).

@@ -37,7 +37,6 @@
   "bugs": {
     "url": "https://github.com/oslllo/potrace/issues"
   },
-  "homepage": "https://github.com/oslllo/potrace#readme",
   "dependencies": {
     "jimp": "^1.6.0"
   },
