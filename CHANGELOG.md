@@ -5,6 +5,17 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [6.0.0](https://github.com/oslllo/potrace/compare/v5.0.0...v6.0.0) (2026-12-02)
+
+
+### ⚠ BREAKING CHANGES
+
+* upgrade vulnerable image and test dependencies
+
+### Bug Fixes
+
+* upgrade vulnerable image and test dependencies ([8b0fcbe](https://github.com/oslllo/potrace/commit/8b0fcbeecf3306e734df7377ba7944656c94f1c5))
+
 ## [5.0.0](https://github.com/oslllo/potrace/compare/v4.0.0...v5.0.0) (2025-12-22)
 
 
