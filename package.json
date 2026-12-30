@@ -50,7 +50,7 @@
   },
   "overrides": {
     "glob": "^14.0.7",
-    "minimatch": "^11.0.10"
+    "minimatch": "^11.0.31"
   },
   "engines": {
     "node": ">=22.12.0"
